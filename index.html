@@ -1,0 +1,435 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#10131d">
+<title>Classical Cipher Lab | Playfair • Hill • Affine</title>
+<style>
+:root{--bg:#0b1020;--panel:#131b2e;--panel2:#19243b;--line:#2a3855;--text:#edf3ff;--muted:#9eacc7;--cyan:#62e6d4;--blue:#7aa7ff;--gold:#f4c66a;--pink:#f28fb4;--danger:#ff8585;--radius:18px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at 15% 0%,#172746 0,transparent 38%),radial-gradient(ellipse at 90% 15%,#2b1c3d 0,transparent 30%),var(--bg);color:var(--text);font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;min-height:100vh}
+button,input,textarea,select{font:inherit}
+.wrap{width:min(1120px,92%);margin:auto}
+header{padding:25px 0 18px;border-bottom:1px solid #ffffff17;position:relative}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.04em}
+.logo{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,var(--cyan),var(--blue));color:#07111e;font-size:22px}
+.brand small{display:block;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.13em;margin-top:3px}
+.pill{border:1px solid #62e6d455;color:var(--cyan);border-radius:999px;padding:8px 13px;font-size:12px}
+.hero{padding:62px 0 35px;text-align:center}
+.eyebrow{color:var(--cyan);font-size:12px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}
+h1{font-size:clamp(35px,6vw,64px);line-height:1.05;margin:15px auto;letter-spacing:-.045em;max-width:850px}
+.gradient{background:linear-gradient(90deg,var(--cyan),var(--blue),var(--pink));background-clip:text;color:transparent}
+.hero p{color:var(--muted);max-width:700px;line-height:1.75;margin:0 auto;font-size:16px}
+.cipher-nav{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:28px 0 42px}
+.tab{border:1px solid var(--line);background:#111a2c;color:var(--muted);padding:12px 20px;border-radius:12px;cursor:pointer;font-weight:750;transition:.2s}
+.tab:hover,.tab.active{border-color:var(--cyan);color:var(--text);background:#183344;box-shadow:0 0 0 3px #62e6d414}
+.section{display:none;animation:rise .3s ease}
+.section.active{display:block}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:20px}
+h2{font-size:clamp(26px,4vw,36px);margin:0 0 7px}
+.sub{color:var(--muted);line-height:1.65;margin:0;max-width:690px}
+.tag{font-size:11px;color:var(--gold);border:1px solid #f4c66a55;border-radius:999px;padding:7px 11px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:1.05fr .95fr;gap:18px}
+.card{background:linear-gradient(145deg,#172239ee,#111a2cee);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:0 15px 45px #0002}
+.card h3{margin:0 0 17px;font-size:17px}
+.field{margin:0 0 15px}
+.field label{display:block;color:#c5d2e9;font-size:12px;font-weight:750;margin-bottom:8px;letter-spacing:.04em}
+input,textarea,select{width:100%;border:1px solid #344463;background:#0b1426;color:var(--text);border-radius:11px;padding:12px 13px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #62e6d414}
+textarea{min-height:104px;resize:vertical;line-height:1.55}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:7px}
+.btn{border:0;border-radius:11px;padding:12px 17px;cursor:pointer;font-weight:800;background:linear-gradient(100deg,var(--cyan),var(--blue));color:#07111e}
+.btn.secondary{background:#24324d;color:var(--text);border:1px solid #3a4a68}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.result{min-height:125px;border:1px dashed #45617c;background:#0b1426;border-radius:12px;padding:15px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font-family:ui-monospace,Consolas,monospace;color:var(--cyan)}
+.status{font-size:12px;color:var(--muted);margin-top:10px;min-height:18px}
+.status.error{color:var(--danger)}
+.status.ok{color:var(--cyan)}
+.info{margin-top:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.info div{padding:15px;border:1px solid #ffffff13;border-radius:13px;background:#ffffff08}
+.info b{display:block;color:var(--gold);font-size:12px;margin-bottom:6px}
+.info span{color:var(--muted);font-size:12px;line-height:1.55}
+.matrix{display:grid;grid-template-columns:repeat(2,68px);gap:7px;margin:8px 0 15px}
+.matrix input{text-align:center;padding:10px}
+.note{font-size:12px;color:var(--muted);line-height:1.65;margin-top:10px}
+footer{border-top:1px solid #ffffff17;margin-top:60px;padding:25px 0 35px;color:var(--muted);font-size:12px;text-align:center}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.info{grid-template-columns:1fr}.hero{padding-top:43px}.card{padding:17px}.section-head{align-items:flex-start}}
+</style>
+</head>
+<body>
+
+<header>
+<div class="wrap top">
+<div class="brand">
+<div class="logo">⌘</div>
+<div>CLASSICAL CIPHER LAB
+<small>CRYPTOGRAPHY • LEARN • EXPERIMENT</small>
+</div>
+</div>
+<div class="pill">Interactive learning website</div>
+</div>
+</header>
+
+<main class="wrap">
+<section class="hero">
+<div class="eyebrow">A hands-on cryptography playground</div>
+<h1>Explore the art of <span class="gradient">secret messages.</span></h1>
+<p>Learn and experiment with three classical encryption techniques: Playfair Cipher, Hill Cipher, and Affine Cipher. Enter a message, choose your key, and see how encryption and decryption work.</p>
+</section>
+
+<nav class="cipher-nav" aria-label="Cipher navigation">
+<button class="tab active" data-target="playfair">01 · Playfair Cipher</button>
+<button class="tab" data-target="hill">02 · Hill Cipher</button>
+<button class="tab" data-target="affine">03 · Affine Cipher</button>
+</nav>
+
+<!-- PLAYFAIR CIPHER -->
+<section class="section active" id="playfair">
+<div class="section-head">
+<div>
+<h2>Playfair Cipher</h2>
+<p class="sub">A digraph substitution cipher that encrypts two letters at a time using a 5 × 5 key matrix. The letters I and J share one cell.</p>
+</div>
+<span class="tag">PAIR-BASED SUBSTITUTION</span>
+</div>
+
+<div class="grid">
+<div class="card">
+<h3>Configure your message</h3>
+<div class="field">
+<label>PLAINTEXT / CIPHERTEXT</label>
+<textarea id="pfText" placeholder="Enter a message, e.g. HELLO WORLD">HELLO WORLD</textarea>
+</div>
+<div class="field">
+<label>KEYWORD</label>
+<input id="pfKey" value="MONARCHY" placeholder="Enter keyword">
+</div>
+<div class="actions">
+<button class="btn" onclick="playfair('encrypt')">Encrypt message</button>
+<button class="btn secondary" onclick="playfair('decrypt')">Decrypt message</button>
+</div>
+<p class="note">Spaces and punctuation are ignored. Repeated letters in a pair are separated with X; a final unmatched letter is padded.</p>
+</div>
+
+<div class="card">
+<h3>Output</h3>
+<div class="result" id="pfResult">Your result will appear here…</div>
+<div class="status" id="pfStatus" aria-live="polite"></div>
+<h3 style="margin-top:22px">5 × 5 Key Matrix</h3>
+<div id="pfMatrix" style="display:grid;grid-template-columns:repeat(5, minmax(35px,48px));gap:5px"></div>
+</div>
+</div>
+
+<div class="info">
+<div><b>RULE 1 · SAME ROW</b><span>Replace each letter with the letter immediately to its right (wrap around at the end).</span></div>
+<div><b>RULE 2 · SAME COLUMN</b><span>Replace each letter with the letter immediately below it (wrap around at the bottom).</span></div>
+<div><b>RULE 3 · RECTANGLE</b><span>Replace each letter with the letter in its own row and the other letter's column.</span></div>
+</div>
+</section>
+
+<!-- HILL CIPHER -->
+<section class="section" id="hill">
+<div class="section-head">
+<div>
+<h2>Hill Cipher</h2>
+<p class="sub">A polygraphic substitution cipher based on matrix multiplication. This learning tool uses a 2 × 2 key matrix modulo 26.</p>
+</div>
+<span class="tag">MATRIX ENCRYPTION</span>
+</div>
+
+<div class="grid">
+<div class="card">
+<h3>Message and key matrix</h3>
+<div class="field">
+<label>PLAINTEXT / CIPHERTEXT</label>
+<textarea id="hillText" placeholder="Enter a message">HELP</textarea>
+</div>
+<label style="display:block;color:#c5d2e9;font-size:12px;font-weight:750">2 × 2 KEY MATRIX</label>
+<div class="matrix">
+<input id="h00" type="number" value="3" aria-label="Matrix row 1 column 1">
+<input id="h01" type="number" value="3" aria-label="Matrix row 1 column 2">
+<input id="h10" type="number" value="2" aria-label="Matrix row 2 column 1">
+<input id="h11" type="number" value="5" aria-label="Matrix row 2 column 2">
+</div>
+<div class="actions">
+<button class="btn" onclick="hill('encrypt')">Encrypt message</button>
+<button class="btn secondary" onclick="hill('decrypt')">Decrypt message</button>
+</div>
+<p class="note">Use a key matrix whose determinant has a modular inverse modulo 26. Non-letter characters are removed; an odd-length message is padded with X.</p>
+</div>
+
+<div class="card">
+<h3>Output</h3>
+<div class="result" id="hillResult">Your result will appear here…</div>
+<div class="status" id="hillStatus" aria-live="polite"></div>
+<div class="note">Mapping: A = 0, B = 1, …, Z = 25.<br>
+Encryption: C = K × P (mod 26).<br>
+Decryption: P = K⁻¹ × C (mod 26).</div>
+</div>
+</div>
+
+<div class="info">
+<div><b>STEP 1 · PAIR</b><span>Convert the message into pairs of letters and map each letter to a number from 0 to 25.</span></div>
+<div><b>STEP 2 · MULTIPLY</b><span>Multiply each plaintext vector by the key matrix, then take each result modulo 26.</span></div>
+<div><b>STEP 3 · CONVERT</b><span>Convert the resulting numbers back into letters to get the ciphertext.</span></div>
+</div>
+</section>
+
+<!-- AFFINE CIPHER -->
+<section class="section" id="affine">
+<div class="section-head">
+<div>
+<h2>Affine Cipher</h2>
+<p class="sub">A monoalphabetic substitution cipher that combines multiplication and addition under modulo 26 arithmetic.</p>
+</div>
+<span class="tag">MODULAR ARITHMETIC</span>
+</div>
+
+<div class="grid">
+<div class="card">
+<h3>Configure your message</h3>
+<div class="field">
+<label>PLAINTEXT / CIPHERTEXT</label>
+<textarea id="afText" placeholder="Enter a message">AFFINE CIPHER</textarea>
+</div>
+<div class="row">
+<div class="field">
+<label>MULTIPLICATIVE KEY (a)</label>
+<input id="afA" type="number" min="1" max="25" value="5">
+</div>
+<div class="field">
+<label>ADDITIVE KEY (b)</label>
+<input id="afB" type="number" min="0" max="25" value="8">
+</div>
+</div>
+<div class="actions">
+<button class="btn" onclick="affine('encrypt')">Encrypt message</button>
+<button class="btn secondary" onclick="affine('decrypt')">Decrypt message</button>
+</div>
+<p class="note">The value of a must be relatively prime to 26. Valid values include 1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, and 25.</p>
+</div>
+
+<div class="card">
+<h3>Output</h3>
+<div class="result" id="afResult">Your result will appear here…</div>
+<div class="status" id="afStatus" aria-live="polite"></div>
+<div class="note">Encryption: E(x) = (ax + b) mod 26<br>
+Decryption: D(y) = a⁻¹(y − b) mod 26<br>
+Here, a⁻¹ is the modular multiplicative inverse of a modulo 26.</div>
+</div>
+</div>
+
+<div class="info">
+<div><b>STEP 1 · CONVERT</b><span>Represent each letter as a number: A = 0 through Z = 25.</span></div>
+<div><b>STEP 2 · APPLY KEY</b><span>For encryption, multiply by a, add b, and take modulo 26.</span></div>
+<div><b>STEP 3 · REVERSE</b><span>For decryption, subtract b and multiply by the modular inverse of a.</span></div>
+</div>
+</section>
+</main>
+
+<footer>
+<div class="wrap">
+CLASSICAL CIPHER LAB · Playfair • Hill • Affine<br>
+<span style="display:inline-block;margin-top:7px">Educational demonstration only — classical ciphers are not secure for modern communication.</span>
+</div>
+</footer>
+
+<script>
+// COMMON HELPER FUNCTIONS
+const mod=(n,m)=>((n%m)+m)%m;
+
+const clean=s=>s.toUpperCase().replace(/J/g,'I').replace(/[^A-Z]/g,'');
+
+function gcd(a,b){
+    while(b){
+        [a,b]=[b,a%b]
+    }
+    return Math.abs(a)
+}
+
+function inverse(a,m){
+    a=mod(a,m);
+    for(let x=1;x<m;x++){
+        if(mod(a*x,m)===1)return x;
+    }
+    return null;
+}
+
+function show(id,result,status,error=false){
+    document.getElementById(id+'Result').textContent=result;
+    const el=document.getElementById(id+'Status');
+    el.textContent=status;
+    el.className='status '+(error?'error':'ok');
+}
+
+// PLAYFAIR CIPHER
+function playfairMatrix(key){
+    let s='';
+    for(const c of clean(key)+'ABCDEFGHIKLMNOPQRSTUVWXYZ'){
+        if(!s.includes(c))s+=c;
+    }
+    return s;
+}
+
+function renderPF(){
+    const s=playfairMatrix(document.getElementById('pfKey').value);
+    document.getElementById('pfMatrix').innerHTML=[...s].map(c=>
+        `<div style="background:#22334e;border:1px solid #3b5577;border-radius:7px;text-align:center;padding:10px 0;font-weight:800;color:#62e6d4">${c}</div>`
+    ).join('');
+}
+
+function pfPrepare(text){
+    let s=clean(text),out='';
+    for(let i=0;i<s.length;i++){
+        let a=s[i],b=s[i+1];
+        if(!b){
+            out+=a+'X';
+            break;
+        }
+        if(a===b){
+            out+=a+'X';
+        }else{
+            out+=a+b;
+            i++;
+        }
+    }
+    return out;
+}
+
+function playfair(mode){
+    try{
+        const key=document.getElementById('pfKey').value;
+        if(!clean(key))throw Error('Please enter a valid keyword.');
+
+        const matrix=playfairMatrix(key);
+        renderPF();
+
+        let pos={};
+        [...matrix].forEach((c,i)=>{
+            pos[c]=[Math.floor(i/5),i%5]
+        });
+
+        let s=clean(document.getElementById('pfText').value);
+        if(!s)throw Error('Please enter a message.');
+
+        if(mode==='encrypt')s=pfPrepare(s);
+        if(s.length%2)throw Error('Ciphertext must contain an even number of letters.');
+
+        let out='';
+
+        for(let i=0;i<s.length;i+=2){
+            let [r1,c1]=pos[s[i]],[r2,c2]=pos[s[i+1]];
+
+            if(r1===r2){
+                out+=matrix[r1*5+mod(c1+(mode==='encrypt'?1:4),5)]
+                    +matrix[r2*5+mod(c2+(mode==='encrypt'?1:4),5)];
+            }else if(c1===c2){
+                out+=matrix[mod(r1+(mode==='encrypt'?1:4),5)*5+c1]
+                    +matrix[mod(r2+(mode==='encrypt'?1:4),5)*5+c2];
+            }else{
+                out+=matrix[r1*5+c2]+matrix[r2*5+c1];
+            }
+        }
+
+        show('pf',out,mode==='encrypt'?'Encryption completed.':'Decryption completed. For display, filler X characters are retained.');
+    }catch(e){
+        show('pf','No result',e.message,true);
+    }
+}
+
+// HILL CIPHER
+function hill(mode){
+    try{
+        let K=[['h00','h01'],['h10','h11']].map(row=>
+            row.map(id=>mod(parseInt(document.getElementById(id).value,10)||0,26))
+        );
+
+        let det=mod(K[0][0]*K[1][1]-K[0][1]*K[1][0],26);
+        let inv=inverse(det,26);
+
+        if(!inv){
+            throw Error('Invalid key matrix: its determinant must have an inverse modulo 26.');
+        }
+
+        let M=K;
+
+        if(mode==='decrypt'){
+            M=[
+                [mod(inv*K[1][1],26),mod(-inv*K[0][1],26)],
+                [mod(-inv*K[1][0],26),mod(inv*K[0][0],26)]
+            ];
+        }
+
+        let s=clean(document.getElementById('hillText').value);
+        if(!s)throw Error('Please enter a message.');
+        if(s.length%2)s+='X';
+
+        let out='';
+
+        for(let i=0;i<s.length;i+=2){
+            let x=s.charCodeAt(i)-65;
+            let y=s.charCodeAt(i+1)-65;
+
+            out+=String.fromCharCode(
+                65+mod(M[0][0]*x+M[0][1]*y,26),
+                65+mod(M[1][0]*x+M[1][1]*y,26)
+            );
+        }
+
+        show('hill',out,mode==='encrypt'?'Encryption completed.':'Decryption completed. The key matrix is invertible modulo 26.');
+    }catch(e){
+        show('hill','No result',e.message,true);
+    }
+}
+
+// AFFINE CIPHER
+function affine(mode){
+    try{
+        let a=Number(document.getElementById('afA').value);
+        let b=Number(document.getElementById('afB').value);
+
+        if(!Number.isInteger(a)||!Number.isInteger(b)||gcd(a,26)!==1){
+            throw Error('Invalid key: a must be an integer relatively prime to 26.');
+        }
+
+        let ai=inverse(a,26);
+        let s=clean(document.getElementById('afText').value);
+
+        if(!s)throw Error('Please enter a message.');
+
+        let out=[...s].map(c=>{
+            let x=c.charCodeAt(0)-65;
+            let y=mode==='encrypt'?mod(a*x+b,26):mod(ai*(x-b),26);
+            return String.fromCharCode(65+y);
+        }).join('');
+
+        show('af',out,mode==='encrypt'?'Encryption completed.':'Decryption completed.');
+    }catch(e){
+        show('af','No result',e.message,true);
+    }
+}
+
+// NAVIGATION BETWEEN CIPHERS
+document.querySelectorAll('.tab').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+        document.querySelectorAll('.tab').forEach(x=>
+            x.classList.toggle('active',x===btn)
+        );
+        document.querySelectorAll('.section').forEach(x=>
+            x.classList.toggle('active',x.id===btn.dataset.target)
+        );
+    });
+});
+
+// INITIALIZE PLAYFAIR MATRIX
+document.getElementById('pfKey').addEventListener('input',renderPF);
+renderPF();
+</script>
+</body>
+</html>
